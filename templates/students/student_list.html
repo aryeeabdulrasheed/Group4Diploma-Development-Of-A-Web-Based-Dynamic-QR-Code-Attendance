@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+
+{% block title %}Students - Student Management{% endblock %}
+
+{% block content %}
+<h2 class="page-title"><i class="fas fa-users"></i> Students List</h2>
+
+<form class="search-form" method="GET">
+    <input type="text" name="search" placeholder="🔍 Search by name, roll number, or email..." value="{{ search }}">
+    <button type="submit"><i class="fas fa-search"></i> Search</button>
+</form>
+
+<a href="{% url 'student_dashboard' %}" class="btn btn-success" style="margin-bottom: 20px;">
+    <i class="fas fa-arrow-left"></i> Back to Dashboard
+</a>
+
+<div class="table-responsive">
+    <table class="table">
+        <thead class="table-header">
+            <tr>
+                <th><i class="fas fa-id-card"></i> Roll Number</th>
+                <th><i class="fas fa-user"></i> Name</th>
+                <th><i class="fas fa-envelope"></i> Email</th>
+                <th><i class="fas fa-phone"></i> Phone</th>
+                <th><i class="fas fa-venus-mars"></i> Gender</th>
+                <th><i class="fas fa-calendar"></i> Enrollment</th>
+                <th style="text-align: center;">Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for student in students %}
+            <tr>
+                <td><strong>{{ student.roll_number }}</strong></td>
+                <td>{{ student.name }}</td>
+                <td>{{ student.email }}</td>
+                <td>{{ student.phone|default:"—" }}</td>
+                <td><span class="badge badge-primary">{{ student.get_gender_display }}</span></td>
+                <td>{{ student.enrollment_date|date:"M d, Y" }}</td>
+                <td style="text-align: center;">
+                    <a href="{% url 'student_dashboard' %}" class="btn btn-sm" title="Dashboard">
+                        <i class="fas fa-home"></i>
+                    </a>
+                </td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="7">
+                    <div class="empty-state">
+                        <i class="fas fa-users"></i>
+                        <p>No students found. <a href="{% url 'student_dashboard' %}" style="color: var(--primary-light); font-weight: 600; text-decoration: none;">Back to Dashboard</a></p>
+                    </div>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+{% endblock %}

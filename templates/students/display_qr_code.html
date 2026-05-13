@@ -1,0 +1,223 @@
+{% extends "base.html" %}
+
+{% block title %}Display QR Code - {{ session.course.code }}{% endblock %}
+
+{% block content %}
+<div class="qr-display-container" style="padding: 0; height: 100vh; overflow: hidden; background: #1e293b;">
+    <div style="display: flex; height: 100%; flex-direction: column;">
+
+        <!-- Header -->
+        <div style="background: linear-gradient(135deg, #1e5ba8 0%, #155498 100%); color: white; padding: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.2);">
+            <div style="display: flex; justify-content: space-between; align-items: center; max-width: 1200px; margin: 0 auto;">
+                <div>
+                    <h2 style="margin: 0 0 5px; font-size: 24px;"><i class="fas fa-qrcode"></i> Live QR Code Scanner</h2>
+                    <p style="margin: 0; font-size: 14px; opacity: 0.9;">{{ session.course.code }}: {{ session.course.name }}</p>
+                </div>
+                <div style="text-align: right;">
+                    <p style="margin: 0 0 5px; font-size: 12px; opacity: 0.9;">Session Status</p>
+                    <span style="background: #22c55e; color: white; padding: 6px 12px; border-radius: 20px; font-weight: 600; font-size: 12px; display: inline-block;">
+                        <i class="fas fa-play-circle"></i> ACTIVE
+                    </span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <div style="flex: 1; display: grid; grid-template-columns: 2fr 1fr; gap: 20px; padding: 20px; max-width: 1400px; margin: 0 auto; width: 100%; overflow: hidden;">
+
+            <!-- QR Code Section (Left) -->
+            <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; background: white; border-radius: 10px; padding: 30px; box-shadow: 0 2px 8px rgba(0,0,0,0.1);">
+                <div style="background: #f8fafc; padding: 20px; border-radius: 8px; border: 2px dashed #e2e8f0;">
+                    <div id="qr-code" style="width: 300px; height: 300px; display: flex; align-items: center; justify-content: center;">
+                        <div style="text-align: center; color: #94a3b8;">
+                            <i class="fas fa-spinner fa-spin" style="font-size: 40px; margin-bottom: 10px; display: block;"></i>
+                            <p>Generating QR Code...</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div style="margin-top: 20px; text-align: center; color: #64748b;">
+                    <p style="margin: 0 0 10px; font-size: 13px;"><i class="fas fa-refresh"></i> Refreshes every {{ refresh_interval }} seconds</p>
+                    <small style="color: #94a3b8; display: block;">Token: <code id="token-display" style="background: #f1f5f9; padding: 4px 8px; border-radius: 4px; font-family: monospace; font-size: 11px;">Loading...</code></small>
+                </div>
+
+                <!-- Stop Button -->
+                <div style="margin-top: 25px;">
+                    <a href="{% url 'lecturer_dashboard' %}" class="btn" style="background: #ef4444; color: white; padding: 12px 24px; border: none; border-radius: 6px; text-decoration: none; text-align: center; display: inline-block; font-weight: 600; cursor: pointer; transition: all 0.3s;">
+                        <i class="fas fa-stop-circle"></i> End Session
+                    </a>
+                </div>
+            </div>
+
+            <!-- Statistics Section (Right) -->
+            <div style="display: flex; flex-direction: column; gap: 15px; overflow-y: auto;">
+
+                <!-- Attendance Stats -->
+                <div style="background: white; border-radius: 10px; padding: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.1);">
+                    <h3 style="margin: 0 0 15px; font-size: 16px; color: #1e293b;"><i class="fas fa-chart-bar"></i> Attendance Status</h3>
+
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 15px;">
+                        <div style="background: #dcfce7; padding: 15px; border-radius: 6px; border-left: 3px solid #22c55e;">
+                            <p style="margin: 0 0 5px; font-size: 12px; color: #166534; font-weight: 600;">
+                                <i class="fas fa-check-circle"></i> Marked Present
+                            </p>
+                            <p style="margin: 0; font-size: 24px; color: #22c55e; font-weight: 700;" id="marked-count">0</p>
+                        </div>
+
+                        <div style="background: #fee2e2; padding: 15px; border-radius: 6px; border-left: 3px solid #ef4444;">
+                            <p style="margin: 0 0 5px; font-size: 12px; color: #991b1b; font-weight: 600;">
+                                <i class="fas fa-users"></i> Total Students
+                            </p>
+                            <p style="margin: 0; font-size: 24px; color: #ef4444; font-weight: 700;" id="total-count">0</p>
+                        </div>
+                    </div>
+
+                    <!-- Progress Bar -->
+                    <div style="margin-top: 15px;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                            <p style="margin: 0; font-size: 12px; color: #64748b; font-weight: 600;">Progress</p>
+                            <p style="margin: 0; font-size: 12px; color: #64748b;" id="percentage-text">0%</p>
+                        </div>
+                        <div style="background: #e2e8f0; height: 8px; border-radius: 4px; overflow: hidden;">
+                            <div id="progress-bar" style="background: linear-gradient(90deg, #22c55e 0%, #16a34a 100%); height: 100%; width: 0%; transition: width 0.3s ease; border-radius: 4px;"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Course Info -->
+                <div style="background: white; border-radius: 10px; padding: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.1);">
+                    <h3 style="margin: 0 0 15px; font-size: 16px; color: #1e293b;"><i class="fas fa-book"></i> Session Details</h3>
+
+                    <div style="font-size: 13px; color: #64748b;">
+                        <p style="margin: 0 0 10px;">
+                            <strong style="color: #1e293b;">Course:</strong> {{ session.course.code }}
+                        </p>
+                        <p style="margin: 0 0 10px;">
+                            <strong style="color: #1e293b;">Title:</strong> {{ session.course.name }}
+                        </p>
+                        <p style="margin: 0 0 10px;">
+                            <strong style="color: #1e293b;">Department:</strong> {{ session.course.department.name }}
+                        </p>
+                        <p style="margin: 0 0 10px;">
+                            <strong style="color: #1e293b;">Start Time:</strong> {{ session.start_time|time:"H:i" }}
+                        </p>
+                        <p style="margin: 0;">
+                            <strong style="color: #1e293b;">Refresh Rate:</strong> {{ refresh_interval }}s
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Instructions -->
+                <div style="background: #f0fdf4; border: 1px solid #86efac; border-radius: 8px; padding: 15px;">
+                    <p style="margin: 0; font-size: 12px; color: #166534; font-weight: 600;">
+                        <i class="fas fa-lightbulb"></i> Tip for lecturers
+                    </p>
+                    <p style="margin: 5px 0 0; font-size: 12px; color: #15803d;">
+                        Display this page on a large screen or projector for students to scan with their phones.
+                    </p>
+                </div>
+
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- QR Code Library -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+<script>
+    const sessionId = "{{ session.id }}";
+    const refreshInterval = {{ refresh_interval }};
+    let qrCodeInstance = null;
+    let lastToken = null;
+
+    // Fetch and update QR code
+    async function updateQRCode() {
+        try {
+            const response = await fetch(`/api/session/${sessionId}/qr-token/`);
+            const data = await response.json();
+
+            if (data.success) {
+                const token = data.token;
+
+                // Update token display
+                document.getElementById('token-display').textContent = token;
+
+                // Update QR code if token changed
+                if (token !== lastToken) {
+                    lastToken = token;
+
+                    // Clear previous QR code
+                    const qrContainer = document.getElementById('qr-code');
+                    qrContainer.innerHTML = '';
+
+                    // Generate new QR code
+                    qrCodeInstance = new QRCode(qrContainer, {
+                        text: token,
+                        width: 300,
+                        height: 300,
+                        colorDark: "#1e293b",
+                        colorLight: "#ffffff",
+                        correctLevel: QRCode.CorrectLevel.H
+                    });
+                }
+
+                // Update attendance stats
+                const marked = data.marked || 0;
+                const total = data.total || 0;
+                const percentage = total > 0 ? Math.round((marked / total) * 100) : 0;
+
+                document.getElementById('marked-count').textContent = marked;
+                document.getElementById('total-count').textContent = total;
+                document.getElementById('percentage-text').textContent = percentage + '%';
+                document.getElementById('progress-bar').style.width = percentage + '%';
+            }
+        } catch (error) {
+            console.error('Error fetching QR token:', error);
+        }
+    }
+
+    // Initial update
+    updateQRCode();
+
+    // Update every refresh interval
+    setInterval(updateQRCode, refreshInterval * 1000);
+
+    // Handle page visibility (pause updates if hidden)
+    document.addEventListener('visibilitychange', function() {
+        if (!document.hidden) {
+            updateQRCode();
+        }
+    });
+</script>
+
+<style>
+    .qr-display-container {
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+    }
+
+    @media (max-width: 1024px) {
+        .qr-display-container > div {
+            display: flex !important;
+            flex-direction: column !important;
+            height: auto !important;
+        }
+
+        div[style*="grid-template-columns: 2fr 1fr"] {
+            grid-template-columns: 1fr !important;
+        }
+    }
+
+    @media (max-width: 600px) {
+        div[style*="grid-template-columns: 2fr 1fr"] {
+            padding: 10px !important;
+            gap: 10px !important;
+        }
+
+        div[style*="width: 300px"] {
+            width: 200px !important;
+            height: 200px !important;
+        }
+    }
+</style>
+{% endblock %}

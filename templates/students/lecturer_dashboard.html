@@ -1,0 +1,375 @@
+{% extends "base.html" %}
+
+{% block title %}Lecturer Dashboard - QR Attendance System{% endblock %}
+
+{% block content %}
+<div class="dashboard-container">
+    <div class="page-header">
+        <h2 class="page-title"><i class="fas fa-chalkboard-user"></i> Lecturer Dashboard</h2>
+        <p class="page-subtitle">Welcome back, {{ user.first_name }} {{ user.last_name }}! Manage your attendance sessions.</p>
+        <p style="color: #64748b; margin-top: 8px;">Your Lecturer ID: <strong>{{ lecturer.employee_id }}</strong></p>
+    </div>
+
+    <!-- Statistics Cards -->
+    <div class="stats-grid">
+        <div class="stat-card" style="border-left: 4px solid #22c55e;">
+            <div class="stat-icon" style="background: rgba(34, 197, 94, 0.1); color: #22c55e;">
+                <i class="fas fa-layer-group"></i>
+            </div>
+            <div class="stat-content">
+                <p class="stat-label">Total Sessions</p>
+                <p class="stat-value">{{ total_sessions }}</p>
+            </div>
+        </div>
+
+        <div class="stat-card" style="border-left: 4px solid #ef4444;">
+            <div class="stat-icon" style="background: rgba(239, 68, 68, 0.1); color: #ef4444;">
+                <i class="fas fa-play-circle"></i>
+            </div>
+            <div class="stat-content">
+                <p class="stat-label">Active Sessions</p>
+                <p class="stat-value">{{ active_sessions }}</p>
+            </div>
+        </div>
+
+        <div class="stat-card" style="border-left: 4px solid #1e5ba8;">
+            <div class="stat-icon" style="background: rgba(30, 91, 168, 0.1); color: #1e5ba8;">
+                <i class="fas fa-book"></i>
+            </div>
+            <div class="stat-content">
+                <p class="stat-label">Courses</p>
+                <p class="stat-value">{{ courses|length }}</p>
+            </div>
+        </div>
+
+        <div class="stat-card" style="border-left: 4px solid #f59e0b;">
+            <div class="stat-icon" style="background: rgba(245, 158, 11, 0.1); color: #f59e0b;">
+                <i class="fas fa-users"></i>
+            </div>
+            <div class="stat-content">
+                <p class="stat-label">Total Students</p>
+                <p class="stat-value">{{ courses|length }}</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="dashboard-grid">
+        <!-- Today's Sessions -->
+        <div class="dashboard-card">
+            <div class="card-header">
+                <h3><i class="fas fa-calendar-today"></i> Today's Sessions</h3>
+                <span class="badge">{{ today_sessions|length }}</span>
+            </div>
+            <div class="card-body">
+                {% if today_sessions %}
+                    <div style="display: flex; flex-direction: column; gap: 12px;">
+                        {% for session in today_sessions %}
+                            <div style="background: #f8fafc; padding: 15px; border-radius: 6px; border-left: 3px solid {% if session.status == 'active' %}#22c55e{% elif session.status == 'ended' %}#ef4444{% else %}#f59e0b{% endif %};">
+                                <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 10px;">
+                                    <div>
+                                        <p style="font-weight: 600; color: #1e293b; margin: 0;">{{ session.course.code }}</p>
+                                        <p style="font-size: 13px; color: #64748b; margin: 5px 0 0;">{{ session.course.name }}</p>
+                                    </div>
+                                    <span class="status-badge {% if session.status == 'active' %}active{% elif session.status == 'ended' %}ended{% else %}scheduled{% endif %}">
+                                        {% if session.status == 'active' %}
+                                            <i class="fas fa-play-circle"></i> ACTIVE
+                                        {% elif session.status == 'ended' %}
+                                            <i class="fas fa-stop-circle"></i> ENDED
+                                        {% else %}
+                                            <i class="fas fa-clock"></i> SCHEDULED
+                                        {% endif %}
+                                    </span>
+                                </div>
+                                <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; font-size: 12px; color: #64748b; margin-bottom: 12px;">
+                                    <div>
+                                        <i class="fas fa-clock"></i> {{ session.start_time }}
+                                    </div>
+                                    <div>
+                                        <i class="fas fa-hourglass-end"></i> {{ session.end_time|default:"Not set" }}
+                                    </div>
+                                </div>
+                                <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                                    {% if session.status == 'scheduled' %}
+                                        <a href="{% url 'start_session' session.id %}" class="btn btn-sm" style="background: #22c55e; color: white; padding: 6px 12px; border: none; border-radius: 4px; text-decoration: none; font-size: 12px; cursor: pointer;">
+                                            <i class="fas fa-play"></i> Start
+                                        </a>
+                                    {% endif %}
+                                    {% if session.status == 'active' %}
+                                        <a href="{% url 'display_qr_code' session.id %}" class="btn btn-sm" style="background: #1e5ba8; color: white; padding: 6px 12px; border: none; border-radius: 4px; text-decoration: none; font-size: 12px; cursor: pointer;">
+                                            <i class="fas fa-qrcode"></i> Show QR
+                                        </a>
+                                        <a href="{% url 'end_session' session.id %}" class="btn btn-sm" style="background: #ef4444; color: white; padding: 6px 12px; border: none; border-radius: 4px; text-decoration: none; font-size: 12px; cursor: pointer;">
+                                            <i class="fas fa-stop"></i> End
+                                        </a>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div style="text-align: center; padding: 30px;">
+                        <i class="fas fa-inbox"></i> No sessions scheduled for today
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Courses Management -->
+        <div class="dashboard-card">
+            <div class="card-header">
+                <h3><i class="fas fa-book"></i> Your Courses</h3>
+                <span class="badge">{{ courses|length }}</span>
+            </div>
+            <div class="card-body">
+                {% if courses %}
+                    <div style="display: flex; flex-direction: column; gap: 12px;">
+                        {% for course in courses %}
+                            <div style="background: #f8fafc; padding: 12px; border-radius: 6px; border-left: 3px solid #1e5ba8; display: flex; justify-content: space-between; align-items: center;">
+                                <div style="flex: 1;">
+                                    <p style="font-weight: 600; color: #1e5ba8; margin: 0;">{{ course.code }}</p>
+                                    <p style="font-size: 13px; color: #64748b; margin: 5px 0 0;">{{ course.name }}</p>
+                                    <small style="color: #94a3b8;">{{ course.credits }} Credits • Max {{ course.max_students }} Students</small>
+                                </div>
+                                <div style="display: flex; gap: 8px;">
+                                    <a href="{% url 'edit_course' course.id %}" class="btn btn-sm" style="background: #3b82f6; color: white; padding: 6px 12px; border: none; border-radius: 4px; text-decoration: none; font-size: 12px; cursor: pointer;">
+                                        <i class="fas fa-edit"></i>
+                                    </a>
+                                    <a href="{% url 'delete_course' course.id %}" class="btn btn-sm" style="background: #ef4444; color: white; padding: 6px 12px; border: none; border-radius: 4px; text-decoration: none; font-size: 12px; cursor: pointer;">
+                                        <i class="fas fa-trash"></i>
+                                    </a>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div style="text-align: center; padding: 30px;">
+                        <p style="color: #64748b;"><i class="fas fa-inbox"></i> No courses yet</p>
+                        <small style="color: #94a3b8;">Create your first course to get started</small>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Section Management -->
+    <div class="dashboard-card" style="margin-top: 20px;">
+        <div class="card-header">
+            <h3><i class="fas fa-layer-group"></i> Your Sections</h3>
+            <span class="badge">{{ sections|length }}</span>
+        </div>
+        <div class="card-body">
+            {% if sections %}
+                <ul style="list-style: none; padding: 0; margin: 0;">
+                    {% for section in sections %}
+                        <li style="background: #f8fafc; padding: 10px; margin-bottom: 8px; border-radius: 6px; display: flex; justify-content: space-between; align-items: center;">
+                            <div>
+                                <strong>{{ section.name }}</strong> ({{ section.code }})
+                                <div style="font-size: 12px; color: #64748b;">{{ section.course.code }} - {{ section.course.name }}</div>
+                            </div>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <div style="text-align: center; padding: 20px; color: #64748b;">No sections yet. Create one now.</div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Student Sign-Ins -->
+    <div class="dashboard-card" style="margin-top: 20px;">
+        <div class="card-header">
+            <h3><i class="fas fa-user-check"></i> Recent Attendance Sign-Ins</h3>
+            <span class="badge">{{ sign_ins|length }}</span>
+        </div>
+        <div class="card-body">
+            {% if sign_ins %}
+                <table style="width: 100%; border-collapse: collapse;">
+                    <thead>
+                        <tr>
+                            <th style="padding: 10px; text-align: left;">Name</th>
+                            <th style="padding: 10px; text-align: left;">Index</th>
+                            <th style="padding: 10px; text-align: left;">Course</th>
+                            <th style="padding: 10px; text-align: left;">Time</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for sign in sign_ins %}
+                            <tr style="border-top: 1px solid #e2e8f0;">
+                                <td style="padding: 10px;">{{ sign.student_name }}</td>
+                                <td style="padding: 10px;">{{ sign.student_index }}</td>
+                                <td style="padding: 10px;">{% if sign.course %}{{ sign.course.code }}{% else %}N/A{% endif %}</td>
+                                <td style="padding: 10px;">{{ sign.created_at|date:'Y-m-d H:i:s' }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            {% else %}
+                <div style="padding: 20px; text-align: center; color: #64748b;">No sign-ins yet.</div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="dashboard-card" style="margin-top: 30px;">
+        <div class="card-header">
+            <h3><i class="fas fa-zap"></i> Quick Actions</h3>
+        </div>
+        <div class="card-body">
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px;">
+                <a href="{% url 'create_course' %}" class="action-btn" style="background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%); color: white; padding: 15px; border-radius: 8px; text-decoration: none; text-align: center; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 10px;">
+                    <i class="fas fa-book-plus"></i> Create Course
+                </a>
+                <a href="{% url 'create_section' %}" class="action-btn" style="background: linear-gradient(135deg, #f97316 0%, #ea580c 100%); color: white; padding: 15px; border-radius: 8px; text-decoration: none; text-align: center; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 10px;">
+                    <i class="fas fa-layer-group"></i> Create Section
+                </a>
+                <a href="{% url 'create_attendance_session' %}" class="action-btn" style="background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%); color: white; padding: 15px; border-radius: 8px; text-decoration: none; text-align: center; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 10px;">
+                    <i class="fas fa-plus-circle"></i> Create Session
+                </a>
+                <a href="{% url 'lecturer_report' %}" class="action-btn" style="background: linear-gradient(135deg, #1e5ba8 0%, #155498 100%); color: white; padding: 15px; border-radius: 8px; text-decoration: none; text-align: center; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 10px;">
+                    <i class="fas fa-bar-chart"></i> View Reports
+                </a>
+                <a href="{% url 'export_attendance_csv' %}" class="action-btn" style="background: linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%); color: white; padding: 15px; border-radius: 8px; text-decoration: none; text-align: center; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 10px;">
+                    <i class="fas fa-file-export"></i> Export Data
+                </a>
+                <a href="{% url 'display_lecturer_qr' %}" class="action-btn" style="background: linear-gradient(135deg, #22d3ee 0%, #06b6d4 100%); color: white; padding: 15px; border-radius: 8px; text-decoration: none; text-align: center; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 10px;">
+                    <i class="fas fa-qrcode"></i> My QR Code
+                </a>
+                <a href="{% url 'refresh_lecturer_qr' %}" class="action-btn" style="background: linear-gradient(135deg, #9333ea 0%, #7e22ce 100%); color: white; padding: 15px; border-radius: 8px; text-decoration: none; text-align: center; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 10px;">
+                    <i class="fas fa-sync-alt"></i> Refresh QR Code
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .dashboard-container {
+        padding: 0;
+    }
+
+    .page-header {
+        margin-bottom: 30px;
+    }
+
+    .page-subtitle {
+        color: #64748b;
+        margin-top: 5px;
+    }
+
+    .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 20px;
+        margin-bottom: 30px;
+    }
+
+    .stat-card {
+        background: white;
+        padding: 20px;
+        border-radius: 10px;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        display: flex;
+        align-items: center;
+        gap: 15px;
+    }
+
+    .stat-icon {
+        width: 50px;
+        height: 50px;
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 24px;
+    }
+
+    .stat-label {
+        font-size: 12px;
+        font-weight: 600;
+        color: #94a3b8;
+        margin: 0 0 5px;
+        text-transform: uppercase;
+    }
+
+    .stat-value {
+        font-size: 28px;
+        font-weight: 700;
+        color: #1e293b;
+        margin: 0;
+    }
+
+    .dashboard-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+        gap: 20px;
+    }
+
+    .dashboard-card {
+        background: white;
+        border-radius: 10px;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        overflow: hidden;
+    }
+
+    .card-header {
+        background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+        padding: 20px;
+        border-bottom: 1px solid #e2e8f0;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .card-header h3 {
+        margin: 0;
+        font-size: 16px;
+        color: #1e293b;
+    }
+
+    .card-header i {
+        margin-right: 10px;
+        color: #1e5ba8;
+    }
+
+    .badge {
+        background: #1e5ba8;
+        color: white;
+        padding: 4px 10px;
+        border-radius: 20px;
+        font-size: 12px;
+        font-weight: 600;
+    }
+
+    .card-body {
+        padding: 20px;
+    }
+
+    .status-badge {
+        display: inline-block;
+        padding: 4px 10px;
+        border-radius: 4px;
+        font-size: 11px;
+        font-weight: 600;
+    }
+
+    .status-badge.active {
+        background: #dcfce7;
+        color: #166534;
+    }
+
+    .status-badge.scheduled {
+        background: #fef08a;
+        color: #854d0e;
+    }
+
+    .status-badge.ended {
+        background: #fee2e2;
+        color: #991b1b;
+    }
+
+    .action-btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    }
+</style>
+{% endblock %}

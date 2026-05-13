@@ -1,0 +1,477 @@
+{% extends "base.html" %}
+
+{% block title %}Scan QR Code - QR Attendance System{% endblock %}
+
+{% block content %}
+<div class="scan-container">
+    <div class="page-header">
+        <h2 class="page-title"><i class="fas fa-qrcode"></i> Scan QR Code</h2>
+        <p class="page-subtitle">Scan your lecturer's QR code to mark attendance</p>
+    </div>
+
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 30px; margin-top: 30px;">
+        <!-- QR Scanner Section -->
+        <div class="scanner-card">
+            <div class="card-header">
+                <h3><i class="fas fa-camera"></i> QR Scanner</h3>
+            </div>
+            <div class="card-body">
+                <!-- Wrapper keeps a stable container; html5-qrcode renders INSIDE #qr-reader -->
+                <div id="qr-reader" style="width: 100%; border-radius: 8px; overflow: hidden; background: #1e293b;"></div>
+                <div id="qr-reader-placeholder" style="width: 100%; height: 300px; background: #1e293b; border-radius: 8px; display: flex; align-items: center; justify-content: center; color: white; font-size: 14px;">
+                    <div style="text-align: center;">
+                        <i class="fas fa-spinner fa-spin" style="font-size: 40px; margin-bottom: 10px; display: block;"></i>
+                        <p>Starting camera…</p>
+                        <small style="color: #94a3b8;">Allow camera access to scan QR codes</small>
+                    </div>
+                </div>
+                <div id="scan-feedback" style="margin-top: 15px; padding: 12px; background: #f1f5f9; border-radius: 6px; border-left: 3px solid #1e5ba8;">
+                    <p style="margin: 0; font-size: 13px; color: #475569;">
+                        <i class="fas fa-info-circle"></i> Point your device at the lecturer's QR code
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Manual Entry Section -->
+        <div class="scanner-card">
+            <div class="card-header">
+                <h3><i class="fas fa-keyboard"></i> Manual Entry</h3>
+            </div>
+            <div class="card-body">
+                <form id="manual-entry-form" style="display: flex; flex-direction: column; gap: 15px;">
+                    {% csrf_token %}
+                    <div class="form-group">
+                        <label for="qr-token"><i class="fas fa-key"></i> QR Token *</label>
+                        <input type="text" id="qr-token" placeholder="Enter QR code here..." required style="width: 100%;">
+                        <small style="color: #94a3b8;">Paste the code from the QR code</small>
+                    </div>
+                    <div class="form-group">
+                        <label for="session-select"><i class="fas fa-book"></i> Select Session *</label>
+                        {% if all_sessions %}
+                            <select id="session-select" required style="width: 100%; padding: 10px; border: 1px solid #e2e8f0; border-radius: 5px;">
+                                <option value="">Choose a session...</option>
+                                {% for session in all_sessions %}
+                                    <option value="{{ session.id }}" data-status="{{ session.status }}">
+                                        {{ session.course.code }}: {{ session.course.name }}
+                                        ({{ session.status|upper }})
+                                    </option>
+                                {% endfor %}
+                            </select>
+                        {% else %}
+                            <div style="padding: 15px; background: #fee2e2; border: 1px solid #fca5a5; border-radius: 5px; color: #991b1b;">
+                                <p style="margin: 0; font-weight: 600;">
+                                    <i class="fas fa-exclamation-circle"></i> No sessions available
+                                </p>
+                                <small style="color: #7f1d1d;">Your lecturer hasn't created any sessions for today yet. Please check back later.</small>
+                            </div>
+                        {% endif %}
+                    </div>
+                    <button type="submit" class="btn btn-primary" style="background: linear-gradient(135deg, #1e5ba8 0%, #155498 100%); color: white; padding: 12px; border: none; border-radius: 5px; font-weight: 600; cursor: pointer;">
+                        <i class="fas fa-check"></i> Mark Attendance
+                    </button>
+                    <div id="submit-error" style="display: none; padding: 12px; background: #fee2e2; border: 1px solid #fca5a5; border-radius: 5px; color: #991b1b; font-size: 13px; margin-top: 10px;">
+                        <i class="fas fa-exclamation-circle"></i> <span id="error-message"></span>
+                    </div>
+                </form>
+                <div style="margin-top: 20px; padding: 15px; border: 1px dashed #cbd5e1; border-radius: 8px; background: #f8fafc;">
+                    <h4 style="margin-top: 0;">Lecturer QR sign in</h4>
+                    <textarea id="lecturer-qr-content" rows="4" placeholder="Paste lecturer QR text here" style="width:100%; padding:10px; border:1px solid #e2e8f0; border-radius:5px;"></textarea>
+                    <button id="lecturer-qr-continue" class="btn" style="margin-top:10px; background: #22c55e; color:white;">Go to lecturer sign-in</button>
+                    <p style="margin-top: 10px; color: #475569; font-size: 13px;">OR use hash token only:</p>
+                    <input id="lecturer-token-only" type="text" placeholder="92db9d478b21be32a979" style="width:100%; padding:10px; border:1px solid #e2e8f0; border-radius:5px;">
+                    <button id="lecturer-token-continue" class="btn" style="margin-top:10px; background: #2563eb; color:white;">Go with token</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Today's Sessions -->
+    <div class="dashboard-card" style="margin-top: 30px;">
+        <div class="card-header">
+            <h3><i class="fas fa-list"></i> Today's Sessions</h3>
+            <span class="badge">{{ all_sessions|length }}</span>
+        </div>
+        <div class="card-body">
+            {% if all_sessions %}
+                <div style="display: flex; flex-direction: column; gap: 12px;">
+                    {% for session in all_sessions %}
+                        <div style="background: #f8fafc; padding: 15px; border-radius: 6px; border-left: 3px solid {% if session.status == 'active' %}#22c55e{% elif session.status == 'scheduled' %}#f59e0b{% else %}#ef4444{% endif %};">
+                            <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 10px;">
+                                <div>
+                                    <p style="font-weight: 600; color: #1e293b; margin: 0;">{{ session.course.code }}</p>
+                                    <p style="font-size: 13px; color: #64748b; margin: 5px 0 0;">{{ session.course.name }}</p>
+                                </div>
+                                <span style="background: {% if session.status == 'active' %}#22c55e{% elif session.status == 'scheduled' %}#f59e0b{% else %}#ef4444{% endif %}; color: white; padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: 600;">
+                                    {{ session.status|upper }}
+                                </span>
+                            </div>
+                            <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; font-size: 12px; color: #64748b;">
+                                <div>
+                                    <i class="fas fa-user"></i> Lecturer: {{ session.lecturer.user.first_name }} {{ session.lecturer.user.last_name }}
+                                </div>
+                                <div>
+                                    <i class="fas fa-clock"></i> Date: {{ session.date }}
+                                </div>
+                                <div>
+                                    <i class="fas fa-hourglass-end"></i> Ends: {{ session.end_time }}
+                                </div>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div style="text-align: center; padding: 30px;">
+                    <p style="color: #64748b;"><i class="fas fa-inbox"></i> No sessions available</p>
+                    <small style="color: #94a3b8;">Your lecturer hasn't created any sessions for today yet</small>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- QR Code Display (Student's QR) -->
+    {% if student.qr_code %}
+        <div class="dashboard-card" style="margin-top: 30px;">
+            <div class="card-header">
+                <h3><i class="fas fa-id-card"></i> Your QR Code</h3>
+            </div>
+            <div class="card-body">
+                <div style="display: flex; flex-direction: column; align-items: center; gap: 20px;">
+                    <div style="width: 200px; height: 200px; background: white; border: 2px solid #e2e8f0; border-radius: 8px; padding: 10px; display: flex; align-items: center; justify-content: center;">
+                        <img src="{{ student.qr_code.url }}" alt="Student QR Code" style="width: 100%; height: 100%;">
+                    </div>
+                    <p style="color: #64748b; text-align: center; margin: 0;">
+                        <strong>Roll Number:</strong> {{ student.roll_number }}
+                    </p>
+                </div>
+            </div>
+        </div>
+    {% endif %}
+</div>
+
+<style>
+    .scan-container {
+        padding: 0;
+    }
+
+    .page-header {
+        margin-bottom: 30px;
+    }
+
+    .page-subtitle {
+        color: #64748b;
+        margin-top: 5px;
+    }
+
+    .scanner-card {
+        background: white;
+        border-radius: 10px;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        overflow: hidden;
+    }
+
+    .card-header {
+        background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+        padding: 20px;
+        border-bottom: 1px solid #e2e8f0;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .card-header h3 {
+        margin: 0;
+        font-size: 16px;
+        color: #1e293b;
+    }
+
+    .card-header i {
+        margin-right: 10px;
+        color: #1e5ba8;
+    }
+
+    .badge {
+        background: #1e5ba8;
+        color: white;
+        padding: 4px 10px;
+        border-radius: 20px;
+        font-size: 12px;
+        font-weight: 600;
+    }
+
+    .card-body {
+        padding: 20px;
+    }
+
+    .form-group {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+    }
+
+    .form-group label {
+        font-weight: 600;
+        color: #334155;
+    }
+
+    .form-group input {
+        padding: 10px;
+        border: 1px solid #e2e8f0;
+        border-radius: 5px;
+        font-size: 14px;
+    }
+
+    .form-group input:focus {
+        outline: none;
+        border-color: #1e5ba8;
+        box-shadow: 0 0 0 3px rgba(30, 91, 168, 0.1);
+    }
+
+    .dashboard-card {
+        background: white;
+        border-radius: 10px;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        overflow: hidden;
+    }
+
+    /* Fix html5-qrcode injected styles so they don't overflow the card */
+    #qr-reader video {
+        border-radius: 8px;
+    }
+    #qr-reader__scan_region {
+        border-radius: 8px;
+        overflow: hidden;
+    }
+    #qr-reader__dashboard {
+        padding: 8px 0 0;
+    }
+    #qr-reader__dashboard_section_csr button {
+        background: #1e5ba8;
+        color: white;
+        border: none;
+        padding: 8px 16px;
+        border-radius: 5px;
+        cursor: pointer;
+        font-size: 13px;
+    }
+    #qr-reader__status_span {
+        font-size: 12px;
+        color: #64748b;
+    }
+
+    @media (max-width: 768px) {
+        div[style*="grid-template-columns: 1fr 1fr"] {
+            grid-template-columns: 1fr !important;
+        }
+    }
+</style>
+
+<!-- Load html5-qrcode from jsDelivr (more reliable CDN, no unpkg dependency) -->
+<script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+
+<script>
+    let qrScanner = null;
+    let scanHandled = false;
+
+    function showPlaceholder(iconClass, title, subtitle, color) {
+        const ph = document.getElementById('qr-reader-placeholder');
+        ph.style.display = 'flex';
+        ph.innerHTML = `
+            <div style="text-align: center;">
+                <i class="${iconClass}" style="font-size: 40px; margin-bottom: 10px; display: block; color: ${color};"></i>
+                <p style="margin:0;">${title}</p>
+                <small style="color: #94a3b8;">${subtitle}</small>
+            </div>`;
+    }
+
+    function showFeedback(message, type) {
+        const box = document.getElementById('scan-feedback');
+        const isSuccess = type === 'success';
+        box.style.borderLeftColor = isSuccess ? '#22c55e' : '#ef4444';
+        box.style.backgroundColor = isSuccess ? '#dcfce7' : '#fee2e2';
+        box.querySelector('p').style.color = isSuccess ? '#166534' : '#991b1b';
+        box.querySelector('p').innerHTML =
+            `<i class="fas fa-${isSuccess ? 'check' : 'times'}-circle"></i> ${message}`;
+    }
+
+    function onQRCodeScanned(decodedText) {
+        if (scanHandled) return;
+        scanHandled = true;
+
+        // Populate the token field
+        document.getElementById('qr-token').value = decodedText;
+
+        // Stop the scanner
+        if (qrScanner) {
+            qrScanner.stop().catch(() => {});
+            qrScanner = null;
+        }
+
+        // Hide the live reader, show a success placeholder
+        document.getElementById('qr-reader').style.display = 'none';
+        showPlaceholder('fas fa-check-circle', 'QR Code scanned!', 'Select a session and click Mark Attendance', '#22c55e');
+
+        showFeedback('✓ QR Code scanned! Click "Mark Attendance" to confirm.', 'success');
+    }
+
+    function initQRScanner() {
+        const readerEl = document.getElementById('qr-reader');
+        const placeholder = document.getElementById('qr-reader-placeholder');
+
+        // html5-qrcode needs the target element to be VISIBLE and have non-zero dimensions
+        readerEl.style.display = 'block';
+        placeholder.style.display = 'none';
+
+        qrScanner = new Html5Qrcode('qr-reader');
+
+        Html5Qrcode.getCameras().then(cameras => {
+            if (!cameras || cameras.length === 0) {
+                showPlaceholder('fas fa-video-slash', 'No camera found', 'Please use Manual Entry below', '#ef4444');
+                placeholder.style.display = 'flex';
+                readerEl.style.display = 'none';
+                return;
+            }
+
+            // Prefer back camera on mobile, fall back to first available
+            const backCam = cameras.find(c =>
+                /back|rear|environment/i.test(c.label)
+            );
+            const camId = backCam ? backCam.id : cameras[0].id;
+
+            qrScanner.start(
+                camId,
+                { fps: 10, qrbox: { width: 250, height: 250 }, aspectRatio: 1.0 },
+                onQRCodeScanned,
+                () => { /* ignore per-frame decode errors — normal while scanning */ }
+            ).then(() => {
+                // Scanner started — hide placeholder
+                placeholder.style.display = 'none';
+            }).catch(err => {
+                console.warn('Camera start error:', err);
+                readerEl.style.display = 'none';
+                placeholder.style.display = 'flex';
+                showPlaceholder(
+                    'fas fa-exclamation-triangle',
+                    'Camera access denied',
+                    'Allow camera permission in your browser, or use Manual Entry',
+                    '#ef4444'
+                );
+            });
+
+        }).catch(err => {
+            console.warn('getCameras error:', err);
+            readerEl.style.display = 'none';
+            placeholder.style.display = 'flex';
+            showPlaceholder(
+                'fas fa-exclamation-triangle',
+                'Camera not available',
+                'Please use Manual Entry below',
+                '#ef4444'
+            );
+        });
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+
+        // Hide the reader element initially; initQRScanner will show it once ready
+        document.getElementById('qr-reader').style.display = 'none';
+
+        // Start scanner
+        initQRScanner();
+
+        // ── Manual entry form ──────────────────────────────────────────────
+        const form = document.getElementById('manual-entry-form');
+        if (form) {
+            form.addEventListener('submit', function (e) {
+                e.preventDefault();
+                const token = document.getElementById('qr-token').value.trim();
+                const sessionId = document.getElementById('session-select') ? document.getElementById('session-select').value : '';
+                const errorDiv = document.getElementById('submit-error');
+                const errorMsg = document.getElementById('error-message');
+
+                if (!token) {
+                    errorMsg.textContent = 'Please scan a QR code or enter a token';
+                    errorDiv.style.display = 'block';
+                    return;
+                }
+
+                if (!sessionId) {
+                    errorMsg.textContent = 'Please select a session';
+                    errorDiv.style.display = 'block';
+                    return;
+                }
+
+                errorDiv.style.display = 'none';
+
+                const csrfToken = (document.querySelector('[name=csrfmiddlewaretoken]') || {}).value || '';
+
+                fetch(`/api/mark-attendance/${sessionId}/`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': csrfToken
+                    },
+                    body: JSON.stringify({ token: token })
+                })
+                .then(response => response.json().then(data => ({ status: response.status, data })))
+                .then(({ status, data }) => {
+                    if (status === 200 && data.success) {
+                        showFeedback('✓ Attendance marked successfully!', 'success');
+                        document.getElementById('qr-token').value = '';
+                        if (document.getElementById('session-select')) {
+                            document.getElementById('session-select').value = '';
+                        }
+                        setTimeout(() => location.reload(), 1500);
+                    } else {
+                        const msg = data.message || 'Failed to mark attendance';
+                        showFeedback('Error: ' + msg, 'error');
+                        errorDiv.style.display = 'block';
+                        errorMsg.textContent = msg;
+                    }
+                })
+                .catch(error => {
+                    showFeedback('An error occurred. Check console for details.', 'error');
+                    errorDiv.style.display = 'block';
+                    errorMsg.textContent = error.message || 'Network error';
+                });
+            });
+        }
+
+        // ── Lecturer QR paste handling ─────────────────────────────────────
+        const lecturerText   = document.getElementById('lecturer-qr-content');
+        const lecturerButton = document.getElementById('lecturer-qr-continue');
+        const lecturerTokenOnly   = document.getElementById('lecturer-token-only');
+        const lecturerTokenButton = document.getElementById('lecturer-token-continue');
+
+        if (lecturerButton && lecturerText) {
+            lecturerButton.addEventListener('click', function () {
+                const text = lecturerText.value.trim();
+                if (!text) { alert('Please paste the scanned lecturer QR code content.'); return; }
+
+                let lecturerId = '', qrToken = '';
+                text.split('\n').forEach(line => {
+                    const parts = line.split(':');
+                    const key   = (parts[0] || '').trim().toUpperCase();
+                    const value = parts.slice(1).join(':').trim();
+                    if (key === 'LECTURER_ID') lecturerId = value;
+                    if (key === 'TOKEN')       qrToken    = value;
+                });
+
+                if (!lecturerId || !qrToken) {
+                    alert('Invalid QR code content. Ensure you have Lecturer ID and TOKEN lines.');
+                    return;
+                }
+                window.location.href = `/student/scan-lecturer-qr/?lecturer=${encodeURIComponent(lecturerId)}&token=${encodeURIComponent(qrToken)}`;
+            });
+        }
+
+        if (lecturerTokenButton && lecturerTokenOnly) {
+            lecturerTokenButton.addEventListener('click', function () {
+                const token = lecturerTokenOnly.value.trim();
+                if (!token) { alert('Please enter a lecturer token value.'); return; }
+                window.location.href = `/student/scan-lecturer-qr/?token=${encodeURIComponent(token)}`;
+            });
+        }
+    });
+</script>
+{% endblock %}

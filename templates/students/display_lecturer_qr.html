@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+
+{% block title %}Your QR Code - QR Attendance System{% endblock %}
+
+{% block content %}
+<div style="max-width: 600px; margin: 40px auto; background: white; padding: 30px; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.1);">
+    <h2><i class="fas fa-qrcode"></i> Your Lecturer QR Code</h2>
+    <p style="color: #64748b;">Use this QR code for your own identity / session linking as required by the system.</p>
+
+    <div style="text-align: center; margin-top: 24px;">
+        {% if lecturer.qr_code %}
+            <img src="{{ lecturer.qr_code.url }}" alt="Lecturer QR" style="max-width: 300px;" />
+            <p style="margin-top: 12px; font-weight: 600;">{{ lecturer.employee_id }}</p>
+            <p style="margin-top: 4px; color: #6b7280;">Token: {{ lecturer.qr_token }}</p>
+        {% else %}
+            <p style="color: #ef4444;">QR code is not available yet. Please contact admin.</p>
+        {% endif %}
+    </div>
+
+    <div style="margin-top: 20px;">
+        <a href="{% url 'lecturer_dashboard' %}" class="btn">Back to dashboard</a>
+    </div>
+</div>
+{% endblock %}

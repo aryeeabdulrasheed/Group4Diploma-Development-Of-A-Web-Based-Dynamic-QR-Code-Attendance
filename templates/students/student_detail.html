@@ -1,0 +1,215 @@
+{% extends "base.html" %}
+
+{% block title %}{{ student.name }} - Student Management{% endblock %}
+
+{% block content %}
+<h2 class="page-title"><i class="fas fa-user-circle"></i> Student Details</h2>
+
+<!-- INFO CARD -->
+<div class="cards-section">
+    <div class="card">
+        <div class="card-header">
+            <i class="fas fa-user"></i> Personal Information
+        </div>
+        <div class="card-body">
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                <div>
+                    <p style="color: #64748b; font-size: 12px; font-weight: 600; text-transform: uppercase; margin-bottom: 5px;">Roll Number</p>
+                    <p style="font-size: 16px; font-weight: 700; color: #1e293b;">{{ student.roll_number }}</p>
+                </div>
+                <div>
+                    <p style="color: #64748b; font-size: 12px; font-weight: 600; text-transform: uppercase; margin-bottom: 5px;">Full Name</p>
+                    <p style="font-size: 16px; font-weight: 700; color: #1e293b;">{{ student.name }}</p>
+                </div>
+                <div>
+                    <p style="color: #64748b; font-size: 12px; font-weight: 600; text-transform: uppercase; margin-bottom: 5px;">Email</p>
+                    <p style="font-size: 14px; color: #1e293b;">{{ student.email }}</p>
+                </div>
+                <div>
+                    <p style="color: #64748b; font-size: 12px; font-weight: 600; text-transform: uppercase; margin-bottom: 5px;">Phone</p>
+                    <p style="font-size: 14px; color: #1e293b;">{{ student.phone|default:"—" }}</p>
+                </div>
+                <div>
+                    <p style="color: #64748b; font-size: 12px; font-weight: 600; text-transform: uppercase; margin-bottom: 5px;">Gender</p>
+                    <p style="font-size: 14px; color: #1e293b;">{{ student.get_gender_display }}</p>
+                </div>
+                <div>
+                    <p style="color: #64748b; font-size: 12px; font-weight: 600; text-transform: uppercase; margin-bottom: 5px;">Date of Birth</p>
+                    <p style="font-size: 14px; color: #1e293b;">{{ student.date_of_birth|date:"M d, Y"|default:"—" }}</p>
+                </div>
+            </div>
+            <div style="margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--border);">
+                <p style="color: #64748b; font-size: 12px; font-weight: 600; text-transform: uppercase; margin-bottom: 5px;">Address</p>
+                <p style="font-size: 14px; color: #1e293b;">{{ student.address|default:"—" }}</p>
+            </div>
+            <div style="margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--border);">
+                <p style="color: #64748b; font-size: 12px; font-weight: 600; text-transform: uppercase; margin-bottom: 5px;">Enrollment Date</p>
+                <p style="font-size: 14px; color: #1e293b;">{{ student.enrollment_date|date:"M d, Y" }}</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- DYNAMIC QR CODE -->
+    <div class="card">
+        <div class="card-header">
+            <i class="fas fa-qrcode"></i> Dynamic QR Code
+            <span id="qr-refresh-timer" style="float: right; font-size: 12px;">(Refresh in <span id="timer">{{ student.qr_refresh_time }}</span>s)</span>
+        </div>
+        <div class="card-body" style="text-align: center;">
+            <canvas id="qrcode" style="max-width: 250px; border: 2px solid var(--border); padding: 15px; background: white; border-radius: 8px; display: block; margin: 0 auto;"></canvas>
+
+            <div style="margin-top: 15px; padding: 15px; background: var(--light); border-radius: 8px;">
+                <p style="color: #64748b; font-size: 12px; font-weight: 600; margin-bottom: 5px;">Current Token:</p>
+                <p id="token-display" style="font-family: monospace; font-size: 12px; color: #1e293b; word-break: break-all;">Loading...</p>
+                <p style="color: #94a3b8; font-size: 11px; margin-top: 10px;">
+                    <i class="fas fa-info-circle"></i> QR code refreshes every {{ student.qr_refresh_time }} seconds for security
+                </p>
+            </div>
+
+            <div style="margin-top: 15px;">
+                <a href="{% url 'download_qr_code' student.id %}" class="btn btn-success">
+                    <i class="fas fa-download"></i> Download QR Code (Static)
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ATTENDANCE STATS -->
+<div class="stats-grid" style="margin-top: 30px;">
+    <div class="stat-card blue">
+        <i class="fas fa-list stat-icon"></i>
+        <div class="stat-value">{{ total }}</div>
+        <div class="stat-label"><i class="fas fa-calendar"></i> Total Records</div>
+    </div>
+    <div class="stat-card green">
+        <i class="fas fa-check-circle stat-icon"></i>
+        <div class="stat-value">{{ present }}</div>
+        <div class="stat-label"><i class="fas fa-check"></i> Present</div>
+    </div>
+    <div class="stat-card red">
+        <i class="fas fa-times-circle stat-icon"></i>
+        <div class="stat-value">{{ absent }}</div>
+        <div class="stat-label"><i class="fas fa-minus"></i> Absent</div>
+    </div>
+    <div class="stat-card purple">
+        <i class="fas fa-percent stat-icon"></i>
+        <div class="stat-value">{{ percentage|floatformat:1 }}%</div>
+        <div class="stat-label"><i class="fas fa-chart-pie"></i> Attendance %</div>
+    </div>
+</div>
+
+<!-- ATTENDANCE TABLE -->
+<div class="card" style="margin-top: 30px;">
+    <div class="card-header">
+        <i class="fas fa-calendar-check"></i> Attendance History
+    </div>
+    <div class="card-body">
+        {% if attendance_records %}
+        <div class="table-responsive">
+            <table class="table">
+                <thead class="table-header">
+                    <tr>
+                        <th><i class="fas fa-calendar"></i> Date</th>
+                        <th><i class="fas fa-clock"></i> Time</th>
+                        <th><i class="fas fa-check"></i> Status</th>
+                        <th><i class="fas fa-sticky-note"></i> Notes</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for record in attendance_records %}
+                    <tr>
+                        <td>{{ record.date|date:"M d, Y" }}</td>
+                        <td>{{ record.time|time:"H:i" }}</td>
+                        <td>
+                            <span class="badge {% if record.status == 'Present' %}badge-present{% else %}badge-absent{% endif %}">
+                                {{ record.status }}
+                            </span>
+                        </td>
+                        <td>{{ record.notes|default:"—" }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <i class="fas fa-inbox"></i>
+            <p>No attendance records</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- ACTION BUTTONS -->
+<div style="margin-top: 30px; display: flex; gap: 10px; flex-wrap: wrap;">
+    <a href="{% url 'scan_qr' %}" class="btn btn-lg btn-success">
+        <i class="fas fa-qrcode"></i> Scan QR
+    </a>
+    <a href="{% url 'student_dashboard' %}" class="btn btn-lg" style="background: #64748b;">
+        <i class="fas fa-arrow-left"></i> Back to Dashboard
+    </a>
+</div>
+
+<!-- Include QR Code Library -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+<script>
+    const studentId = "{{ student.id|escapejs }}";
+    const refreshInterval = {{ student.qr_refresh_time }} * 1000; // Convert to milliseconds
+    let qrInstance = null;
+    let timeLeft = {{ student.qr_refresh_time }};
+
+    function fetchAndDisplayQR() {
+        fetch(`/api/qr/${studentId}/`)
+            .then(response => response.json())
+            .then(data => {
+                // Clear previous QR code
+                const qrContainer = document.getElementById('qrcode');
+                qrContainer.innerHTML = '';
+
+                // Generate new QR code
+                qrInstance = new QRCode(qrContainer, {
+                    text: JSON.stringify({
+                        student_id: data.student_id,
+                        roll_number: data.roll_number,
+                        name: data.name,
+                        token: data.token,
+                        timestamp: data.timestamp
+                    }),
+                    width: 200,
+                    height: 200,
+                    colorDark: "#000000",
+                    colorLight: "#ffffff",
+                    correctLevel: QRCode.CorrectLevel.H
+                });
+
+                // Update token display
+                document.getElementById('token-display').textContent = data.token;
+
+                // Reset timer
+                timeLeft = {{ student.qr_refresh_time }};
+                updateTimer();
+            })
+            .catch(error => console.error('Error fetching QR code:', error));
+    }
+
+    function updateTimer() {
+        document.getElementById('timer').textContent = timeLeft;
+        timeLeft--;
+
+        if (timeLeft < 0) {
+            fetchAndDisplayQR();
+        } else {
+            setTimeout(updateTimer, 1000);
+        }
+    }
+
+    // Initial load
+    fetchAndDisplayQR();
+
+    // Refresh QR code at intervals
+    setInterval(fetchAndDisplayQR, refreshInterval);
+</script>
+
+{% endblock %}

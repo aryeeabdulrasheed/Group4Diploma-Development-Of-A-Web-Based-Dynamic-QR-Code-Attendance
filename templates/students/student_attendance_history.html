@@ -1,0 +1,303 @@
+{% extends "base.html" %}
+
+{% block title %}Attendance History - QR Attendance System{% endblock %}
+
+{% block content %}
+<div class="history-container">
+    <div class="page-header">
+        <h2 class="page-title"><i class="fas fa-history"></i> Attendance History</h2>
+        <p class="page-subtitle">View your complete attendance records</p>
+    </div>
+
+    <!-- Filter Section -->
+    <div class="filter-card">
+        <form method="GET" style="display: flex; gap: 15px; align-items: flex-end;">
+            <div class="form-group" style="flex: 1;">
+                <label for="course-filter"><i class="fas fa-filter"></i> Filter by Course</label>
+                <select id="course-filter" name="course" style="width: 100%; padding: 10px; border: 1px solid #e2e8f0; border-radius: 5px;">
+                    <option value="">All Courses</option>
+                    {% for course_id in courses %}
+                        <option value="{{ course_id }}" {% if course_id|stringformat:"s" == selected_course %}selected{% endif %}>
+                            {% for enrollment in student.course_enrollments.all %}
+                                {% if enrollment.course.id|stringformat:"s" == course_id|stringformat:"s" %}
+                                    {{ enrollment.course.code }}: {{ enrollment.course.name }}
+                                {% endif %}
+                            {% endfor %}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <button type="submit" class="btn btn-primary" style="background: #1e5ba8; color: white; padding: 10px 20px; border: none; border-radius: 5px; cursor: pointer; font-weight: 600;">
+                <i class="fas fa-search"></i> Filter
+            </button>
+            <a href="{% url 'student_attendance_history' %}" class="btn" style="background: #e2e8f0; color: #1e5ba8; padding: 10px 20px; border: none; border-radius: 5px; cursor: pointer; text-decoration: none; font-weight: 600;">
+                <i class="fas fa-times"></i> Clear
+            </a>
+        </form>
+    </div>
+
+    <!-- Statistics -->
+    <div class="stats-grid" style="margin-top: 30px;">
+        <div class="stat-card" style="border-left: 4px solid #22c55e;">
+            <div class="stat-icon" style="background: rgba(34, 197, 94, 0.1); color: #22c55e;">
+                <i class="fas fa-check-circle"></i>
+            </div>
+            <div class="stat-content">
+                <p class="stat-label">Present</p>
+                <p class="stat-value">{{ attendance_records|dictsort:"status"|length }}</p>
+            </div>
+        </div>
+
+        <div class="stat-card" style="border-left: 4px solid #ef4444;">
+            <div class="stat-icon" style="background: rgba(239, 68, 68, 0.1); color: #ef4444;">
+                <i class="fas fa-times-circle"></i>
+            </div>
+            <div class="stat-content">
+                <p class="stat-label">Absent</p>
+                <p class="stat-value">0</p>
+            </div>
+        </div>
+
+        <div class="stat-card" style="border-left: 4px solid #1e5ba8;">
+            <div class="stat-icon" style="background: rgba(30, 91, 168, 0.1); color: #1e5ba8;">
+                <i class="fas fa-calendar"></i>
+            </div>
+            <div class="stat-content">
+                <p class="stat-label">Total Records</p>
+                <p class="stat-value">{{ attendance_records|length }}</p>
+            </div>
+        </div>
+
+        <div class="stat-card" style="border-left: 4px solid #f59e0b;">
+            <div class="stat-icon" style="background: rgba(245, 158, 11, 0.1); color: #f59e0b;">
+                <i class="fas fa-percentage"></i>
+            </div>
+            <div class="stat-content">
+                <p class="stat-label">Percentage</p>
+                <p class="stat-value">{% widthratio attendance_records|length 1 100 %}%</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Attendance Records Table -->
+    <div class="records-card">
+        <div class="card-header">
+            <h3><i class="fas fa-table"></i> Attendance Records</h3>
+        </div>
+        <div class="card-body">
+            {% if attendance_records %}
+                <div class="table-responsive">
+                    <table class="records-table">
+                        <thead>
+                            <tr>
+                                <th><i class="fas fa-book"></i> Course</th>
+                                <th><i class="fas fa-calendar"></i> Date</th>
+                                <th><i class="fas fa-clock"></i> Time</th>
+                                <th><i class="fas fa-badge-check"></i> Status</th>
+                                <th><i class="fas fa-network-wired"></i> IP Address</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for record in attendance_records %}
+                                <tr>
+                                    <td>
+                                        <strong>{{ record.course.code }}</strong>
+                                        <br>
+                                        <small style="color: #64748b;">{{ record.course.name }}</small>
+                                    </td>
+                                    <td>{{ record.date|date:"Y-m-d" }}</td>
+                                    <td>{{ record.timestamp|date:"H:i:s" }}</td>
+                                    <td>
+                                        <span class="status-badge present">
+                                            <i class="fas fa-check-circle"></i> {{ record.status }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <code style="background: #f1f5f9; padding: 4px 8px; border-radius: 3px; font-size: 12px;">{{ record.user_ip }}</code>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <div style="text-align: center; padding: 40px;">
+                    <i class="fas fa-inbox" style="font-size: 40px; color: #cbd5e1; margin-bottom: 15px; display: block;"></i>
+                    <p style="color: #64748b; font-size: 16px;">No attendance records found</p>
+                    <small style="color: #94a3b8;">Your attendance records will appear here once you start marking them</small>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<style>
+    .history-container {
+        padding: 0;
+    }
+
+    .page-header {
+        margin-bottom: 30px;
+    }
+
+    .page-subtitle {
+        color: #64748b;
+        margin-top: 5px;
+    }
+
+    .filter-card {
+        background: white;
+        padding: 20px;
+        border-radius: 10px;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    }
+
+    .form-group {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+    }
+
+    .form-group label {
+        font-weight: 600;
+        color: #334155;
+        font-size: 14px;
+    }
+
+    .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 20px;
+    }
+
+    .stat-card {
+        background: white;
+        padding: 20px;
+        border-radius: 10px;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        display: flex;
+        align-items: center;
+        gap: 15px;
+    }
+
+    .stat-icon {
+        width: 50px;
+        height: 50px;
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 24px;
+    }
+
+    .stat-label {
+        font-size: 12px;
+        font-weight: 600;
+        color: #94a3b8;
+        margin: 0 0 5px;
+        text-transform: uppercase;
+    }
+
+    .stat-value {
+        font-size: 28px;
+        font-weight: 700;
+        color: #1e293b;
+        margin: 0;
+    }
+
+    .records-card {
+        background: white;
+        border-radius: 10px;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        overflow: hidden;
+        margin-top: 30px;
+    }
+
+    .card-header {
+        background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+        padding: 20px;
+        border-bottom: 1px solid #e2e8f0;
+    }
+
+    .card-header h3 {
+        margin: 0;
+        font-size: 16px;
+        color: #1e293b;
+    }
+
+    .card-header i {
+        margin-right: 10px;
+        color: #1e5ba8;
+    }
+
+    .card-body {
+        padding: 20px;
+    }
+
+    .table-responsive {
+        overflow-x: auto;
+    }
+
+    .records-table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+
+    .records-table thead {
+        background: #f8fafc;
+        border-bottom: 2px solid #e2e8f0;
+    }
+
+    .records-table th {
+        padding: 12px;
+        text-align: left;
+        font-weight: 600;
+        color: #475569;
+        font-size: 13px;
+    }
+
+    .records-table td {
+        padding: 12px;
+        border-bottom: 1px solid #e2e8f0;
+        font-size: 14px;
+    }
+
+    .records-table tbody tr:hover {
+        background: #f8fafc;
+    }
+
+    .status-badge {
+        display: inline-block;
+        padding: 4px 12px;
+        border-radius: 20px;
+        font-size: 12px;
+        font-weight: 600;
+    }
+
+    .status-badge.present {
+        background: #dcfce7;
+        color: #166534;
+    }
+
+    .status-badge.absent {
+        background: #fee2e2;
+        color: #991b1b;
+    }
+
+    .status-badge.late {
+        background: #fef08a;
+        color: #854d0e;
+    }
+
+    @media (max-width: 768px) {
+        .table-responsive {
+            font-size: 12px;
+        }
+
+        .records-table th,
+        .records-table td {
+            padding: 8px;
+        }
+    }
+</style>
+{% endblock %}

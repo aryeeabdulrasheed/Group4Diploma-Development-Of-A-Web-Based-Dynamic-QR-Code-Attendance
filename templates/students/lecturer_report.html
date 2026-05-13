@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+
+{% block title %}Attendance Reports - QR Attendance System{% endblock %}
+
+{% block content %}
+<div style="max-width: 900px; margin: 40px auto;">
+    <div style="background: white; padding: 30px; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.1);">
+        <h2><i class="fas fa-chart-line"></i> Attendance Reports</h2>
+        <p style="color: #64748b;">Browse and export your attendance session reports.</p>
+
+        <form method="GET" style="display: flex; gap: 12px; align-items: center; margin: 20px 0;">
+            <label for="course">Filter by course</label>
+            <select name="course" id="course" style="padding: 8px;">
+                <option value="">All courses</option>
+                {% for course in courses %}
+                    <option value="{{ course.id }}" {% if selected_course == course.id|stringformat:"s" %}selected{% endif %}>{{ course.code }} - {{ course.name }}</option>
+                {% endfor %}
+            </select>
+            <button type="submit" class="btn btn-secondary">Filter</button>
+            <a href="{% url 'export_attendance_csv' %}" class="btn btn-primary">Download CSV</a>
+        </form>
+
+        <table style="width: 100%; border-collapse: collapse;">
+            <thead>
+                <tr style="background: #f1f5f9; color: #1e3a8a; text-align: left;">
+                    <th style="padding: 10px;">Course</th>
+                    <th style="padding: 10px;">Session</th>
+                    <th style="padding: 10px;">Date</th>
+                    <th style="padding: 10px;">Status</th>
+                    <th style="padding: 10px;">Students</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for session in sessions %}
+                    <tr style="border-top: 1px solid #e2e8f0;">
+                        <td style="padding: 10px;">{{ session.course.code }}</td>
+                        <td style="padding: 10px;">{{ session.id }}</td>
+                        <td style="padding: 10px;">{{ session.date }}</td>
+                        <td style="padding: 10px;">{{ session.status|capfirst }}</td>
+                        <td style="padding: 10px;">{{ session.marked_students }} / {{ session.total_students }}</td>
+                    </tr>
+                {% empty %}
+                    <tr>
+                        <td colspan="5" style="padding: 20px; text-align: center; color: #64748b;">No attendance sessions found.</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

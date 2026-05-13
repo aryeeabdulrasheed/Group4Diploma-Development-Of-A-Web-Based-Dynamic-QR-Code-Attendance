@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+
+{% block title %}Attendance Marked - Student Management{% endblock %}
+
+{% block content %}
+<h2 class="page-title"><i class="fas fa-check-circle"></i> Attendance Marked Successfully</h2>
+
+<div class="cards-section">
+    <div class="card">
+        <div class="card-header" style="background: linear-gradient(135deg, var(--success) 0%, #34d399 100%);">
+            <i class="fas fa-check-circle"></i> Success
+        </div>
+        <div class="card-body" style="text-align: center; padding: 40px 20px;">
+            <div style="font-size: 48px; color: var(--success); margin-bottom: 15px;">
+                <i class="fas fa-check-circle"></i>
+            </div>
+            <p style="font-size: 18px; font-weight: 700; margin-bottom: 10px;">{{ message }}</p>
+            <p style="color: #64748b; margin-bottom: 20px;">Attendance has been recorded successfully.</p>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <i class="fas fa-user"></i> Student Information
+        </div>
+        <div class="card-body">
+            <p style="color: #64748b; font-size: 12px; font-weight: 600; text-transform: uppercase; margin-bottom: 5px;">Name</p>
+            <p style="font-size: 16px; font-weight: 700; margin-bottom: 15px;">{{ student.name }}</p>
+            <p style="color: #64748b; font-size: 12px; font-weight: 600; text-transform: uppercase; margin-bottom: 5px;">Roll Number</p>
+            <p style="font-size: 16px; font-weight: 700;">{{ student.roll_number }}</p>
+        </div>
+    </div>
+</div>
+
+<div style="margin-top: 30px; display: flex; gap: 10px; flex-wrap: wrap;">
+    <a href="{% url 'scan_qr' %}" class="btn btn-lg btn-success">
+        <i class="fas fa-check"></i> Scan Another QR
+    </a>
+    <a href="{% url 'student_dashboard' %}" class="btn btn-lg">
+        <i class="fas fa-user-circle"></i> Back to Dashboard
+    </a>
+</div>
+
+{% endblock %}

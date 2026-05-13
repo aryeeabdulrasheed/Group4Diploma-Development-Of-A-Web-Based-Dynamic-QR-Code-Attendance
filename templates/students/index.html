@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - Student Management{% endblock %}
+
+{% block content %}
+<h2 class="page-title"><i class="fas fa-chart-line"></i> Dashboard</h2>
+
+<!-- STATS CARDS -->
+<div class="stats-grid">
+    <div class="stat-card blue">
+        <i class="fas fa-users stat-icon"></i>
+        <div class="stat-value">{{ total_students }}</div>
+        <div class="stat-label"><i class="fas fa-user-friends"></i> Total Students</div>
+    </div>
+    <div class="stat-card green">
+        <i class="fas fa-check-circle stat-icon"></i>
+        <div class="stat-value">{{ present_today }}</div>
+        <div class="stat-label"><i class="fas fa-check"></i> Present Today</div>
+    </div>
+    <div class="stat-card red">
+        <i class="fas fa-times-circle stat-icon"></i>
+        <div class="stat-value">{{ absent_today }}</div>
+        <div class="stat-label"><i class="fas fa-minus"></i> Absent Today</div>
+    </div>
+    <div class="stat-card purple">
+        <i class="fas fa-percent stat-icon"></i>
+        <div class="stat-value">
+            {% if total_students > 0 %}
+                {{ present_today|add:absent_today|floatformat:0 }}%
+            {% else %}
+                —
+            {% endif %}
+        </div>
+        <div class="stat-label"><i class="fas fa-chart-pie"></i> Attendance %</div>
+    </div>
+</div>
+
+<!-- TABLES SECTION -->
+<div class="cards-section">
+    <div class="card">
+        <div class="card-header">
+            <i class="fas fa-calendar-check"></i> Recent Attendance
+        </div>
+        <div class="card-body">
+            {% if recent_attendance %}
+                <div class="table-responsive">
+                    <table class="table">
+                        <thead class="table-header">
+                            <tr>
+                                <th><i class="fas fa-user"></i> Name</th>
+                                <th><i class="fas fa-id-card"></i> Roll</th>
+                                <th><i class="fas fa-check"></i> Status</th>
+                                <th><i class="fas fa-clock"></i> Time</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for record in recent_attendance %}
+                            <tr>
+                                <td><strong>{{ record.student.name }}</strong></td>
+                                <td>{{ record.student.roll_number }}</td>
+                                <td>
+                                    <span class="badge {% if record.status == 'Present' %}badge-present{% else %}badge-absent{% endif %}">
+                                        {{ record.status }}
+                                    </span>
+                                </td>
+                                <td>{{ record.time|time:"H:i" }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <div class="empty-state">
+                    <i class="fas fa-inbox"></i>
+                    <p>No attendance records yet</p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <i class="fas fa-info-circle"></i> Quick Stats
+        </div>
+        <div class="card-body">
+            <div style="padding: 20px 0;">
+                <div style="margin-bottom: 15px;">
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 8px;">
+                        <span style="font-weight: 600; color: #64748b;">Total Students</span>
+                        <span style="color: #2563eb; font-weight: 700;">{{ total_students }}</span>
+                    </div>
+                    <div style="background: #e5e7eb; height: 6px; border-radius: 3px; overflow: hidden;">
+                        <div style="background: #2563eb; width: 100%; height: 100%;"></div>
+                    </div>
+                </div>
+
+                <div style="margin-bottom: 15px;">
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 8px;">
+                        <span style="font-weight: 600; color: #64748b;">Present Today</span>
+                        <span style="color: #10b981; font-weight: 700;">{{ present_today }} ({{ present_percent|floatformat:0 }}%)</span>
+                    </div>
+                    <div style="background: #e5e7eb; height: 6px; border-radius: 3px; overflow: hidden;">
+                        <div style="background: #10b981; width: {{ present_percent|floatformat:1 }}%; height: 100%;"></div>
+                    </div>
+                </div>
+
+                <div>
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 8px;">
+                        <span style="font-weight: 600; color: #64748b;">Absent Today</span>
+                        <span style="color: #ef4444; font-weight: 700;">{{ absent_today }} ({{ absent_percent|floatformat:0 }}%)</span>
+                    </div>
+                    <div style="background: #e5e7eb; height: 6px; border-radius: 3px; overflow: hidden;">
+                        <div style="background: #ef4444; width: {{ absent_percent|floatformat:1 }}%; height: 100%;"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}

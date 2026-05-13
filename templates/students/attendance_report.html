@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+
+{% block title %}Attendance Report - Student Management{% endblock %}
+
+{% block content %}
+<h2 class="page-title"><i class="fas fa-calendar-check"></i> Attendance Report</h2>
+
+<form class="search-form" method="GET">
+    <input type="date" name="date" value="{{ date|date:'Y-m-d' }}" required>
+    <button type="submit"><i class="fas fa-filter"></i> Filter</button>
+</form>
+
+<!-- STATS -->
+<div class="stats-grid">
+    <div class="stat-card blue">
+        <i class="fas fa-list stat-icon"></i>
+        <div class="stat-value">{{ total }}</div>
+        <div class="stat-label"><i class="fas fa-calendar"></i> Total Records</div>
+    </div>
+    <div class="stat-card green">
+        <i class="fas fa-check-circle stat-icon"></i>
+        <div class="stat-value">{{ present }}</div>
+        <div class="stat-label"><i class="fas fa-check"></i> Present</div>
+    </div>
+    <div class="stat-card red">
+        <i class="fas fa-times-circle stat-icon"></i>
+        <div class="stat-value">{{ absent }}</div>
+        <div class="stat-label"><i class="fas fa-minus"></i> Absent</div>
+    </div>
+</div>
+
+<!-- TABLE -->
+<div class="card">
+    <div class="card-header">
+        <i class="fas fa-table"></i> Attendance for {{ date|date:"F d, Y" }}
+    </div>
+    <div class="card-body">
+        {% if attendance %}
+        <div class="table-responsive">
+            <table class="table">
+                <thead class="table-header">
+                    <tr>
+                        <th><i class="fas fa-user"></i> Student Name</th>
+                        <th><i class="fas fa-id-card"></i> Roll Number</th>
+                        <th><i class="fas fa-envelope"></i> Email</th>
+                        <th><i class="fas fa-clock"></i> Time</th>
+                        <th><i class="fas fa-check"></i> Status</th>
+                        <th><i class="fas fa-sticky-note"></i> Notes</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for record in attendance %}
+                    <tr>
+                        <td><strong>{{ record.student.name }}</strong></td>
+                        <td>{{ record.student.roll_number }}</td>
+                        <td>{{ record.student.email }}</td>
+                        <td>{{ record.time|time:"H:i" }}</td>
+                        <td>
+                            <span class="badge {% if record.status == 'Present' %}badge-present{% else %}badge-absent{% endif %}">
+                                {{ record.status }}
+                            </span>
+                        </td>
+                        <td>{{ record.notes|default:"—" }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <i class="fas fa-inbox"></i>
+            <p>No attendance records for this date</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+{% endblock %}
